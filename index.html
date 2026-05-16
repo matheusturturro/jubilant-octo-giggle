@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Roleta de Prêmios</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, Arial, Helvetica, sans-serif;
+      color: white;
+      background:
+        radial-gradient(circle at top left, rgba(59,130,246,.95), transparent 35%),
+        radial-gradient(circle at bottom right, rgba(236,72,153,.75), transparent 32%),
+        linear-gradient(135deg, #020617 0%, #111827 55%, #020617 100%);
+      overflow-x: hidden;
+    }
+    .page {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 28px 0;
+      display: grid;
+      grid-template-columns: 1.15fr .85fr;
+      gap: 24px;
+      align-items: stretch;
+    }
+    .hero, .side-card {
+      border: 1px solid rgba(255,255,255,.18);
+      background: rgba(255,255,255,.10);
+      box-shadow: 0 25px 80px rgba(0,0,0,.35);
+      backdrop-filter: blur(22px);
+      border-radius: 32px;
+    }
+    .hero {
+      min-height: 720px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .badge {
+      position: absolute;
+      top: 24px;
+      left: 24px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      border: 1px solid rgba(255,255,255,.2);
+      background: rgba(255,255,255,.12);
+      border-radius: 20px;
+    }
+    .badge-icon {
+      width: 48px;
+      height: 48px;
+      display: grid;
+      place-items: center;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #fde047, #f97316);
+      font-size: 26px;
+    }
+    .badge small {
+      display: block;
+      color: #bfdbfe;
+      font-weight: 800;
+      letter-spacing: .24em;
+      text-transform: uppercase;
+      font-size: 10px;
+    }
+    .badge strong { display: block; margin-top: 2px; }
+    .rare {
+      position: absolute;
+      top: 26px;
+      right: 24px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: rgba(250,204,21,.16);
+      border: 1px solid rgba(250,204,21,.45);
+      color: #fef3c7;
+      font-weight: 900;
+      animation: pulse 1.6s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+    .wheel-wrap {
+      position: relative;
+      margin-top: 72px;
+      display: grid;
+      place-items: center;
+    }
+    .glow {
+      position: absolute;
+      width: 580px;
+      height: 580px;
+      border-radius: 999px;
+      background: rgba(34,211,238,.24);
+      filter: blur(48px);
+      animation: breathe 2.5s infinite;
+    }
+    @keyframes breathe {
+      0%,100% { transform: scale(.95); opacity: .55; }
+      50% { transform: scale(1.08); opacity: 1; }
+    }
+    .pointer {
+      position: absolute;
+      top: -34px;
+      width: 0;
+      height: 0;
+      border-left: 24px solid transparent;
+      border-right: 24px solid transparent;
+      border-top: 48px solid #fde047;
+      filter: drop-shadow(0 10px 14px rgba(250,204,21,.5));
+      z-index: 10;
+    }
+    .wheel {
+      width: min(540px, 86vw);
+      height: min(540px, 86vw);
+      border-radius: 50%;
+      border: 12px solid white;
+      padding: 12px;
+      background: white;
+      box-shadow: 0 0 80px rgba(34,211,238,.45);
+      position: relative;
+      transition: transform 4.2s cubic-bezier(.12,.74,.18,1);
+      z-index: 2;
+    }
+    .wheel-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: 10px solid #172554;
+      position: relative;
+      overflow: hidden;
+      background: conic-gradient(
+        #f97316 0deg 36deg,
+        #d946ef 36deg 72deg,
+        #2563eb 72deg 108deg,
+        #ef4444 108deg 144deg,
+        #16a34a 144deg 180deg,
+        #64748b 180deg 216deg,
+        #3f3f46 216deg 252deg,
+        #525252 252deg 288deg,
+        #65a30d 288deg 324deg,
+        #10b981 324deg 360deg
+      );
+    }
+    .slice-label {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 126px;
+      height: 46%;
+      transform-origin: bottom center;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding-top: 30px;
+      translate: -50% -100%;
+      text-align: center;
+    }
+    .slice-label span {
+      transform: rotate(90deg);
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      min-width: 102px;
+      border-radius: 12px;
+      padding: 6px 8px;
+      background: rgba(0,0,0,.28);
+      color: white;
+      text-transform: uppercase;
+      font-size: 11px;
+      font-weight: 1000;
+      line-height: 1.1;
+      text-shadow: 0 2px 8px rgba(0,0,0,.55);
+    }
+    .slice-label b { font-size: 20px; }
+    .center {
+      position: absolute;
+      inset: 50% auto auto 50%;
+      translate: -50% -50%;
+      width: 136px;
+      height: 136px;
+      border-radius: 50%;
+      border: 8px solid white;
+      background: #172554;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      box-shadow: 0 16px 40px rgba(0,0,0,.35);
+      z-index: 5;
+    }
+    .center strong { font-size: 44px; display: block; }
+    .center small {
+      display: block;
+      margin-top: 4px;
+      color: #bfdbfe;
+      text-transform: uppercase;
+      letter-spacing: .22em;
+      font-weight: 900;
+      font-size: 10px;
+    }
+    button {
+      margin-top: 40px;
+      border: 0;
+      border-radius: 22px;
+      padding: 22px 42px;
+      cursor: pointer;
+      background: linear-gradient(90deg, #fde047, #fb923c, #ec4899);
+      color: #172554;
+      text-transform: uppercase;
+      letter-spacing: .16em;
+      font-weight: 1000;
+      font-size: 18px;
+      box-shadow: 0 18px 50px rgba(251,191,36,.34);
+      transition: transform .18s, filter .18s, opacity .18s;
+    }
+    button:hover { transform: scale(1.05); filter: brightness(1.08); }
+    button:disabled { opacity: .7; cursor: not-allowed; transform: none; }
+    .sidebar { display: grid; gap: 20px; }
+    .side-card { padding: 24px; }
+    .eyebrow {
+      color: #a5f3fc;
+      font-size: 12px;
+      font-weight: 1000;
+      letter-spacing: .24em;
+      text-transform: uppercase;
+    }
+    .result-box {
+      margin-top: 18px;
+      min-height: 250px;
+      border-radius: 28px;
+      border: 1px solid rgba(255,255,255,.16);
+      background: rgba(255,255,255,.10);
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 24px;
+      overflow: hidden;
+    }
+    .result-emoji { font-size: 76px; animation: party 1.1s infinite; }
+    @keyframes party {
+      0%,100% { transform: scale(1) rotate(0); }
+      25% { transform: scale(1.18) rotate(8deg); }
+      50% { transform: scale(1.08) rotate(-8deg); }
+      75% { transform: scale(1.18) rotate(4deg); }
+    }
+    .result-box h1 { margin: 12px 0 4px; font-size: 38px; }
+    .result-box p { margin: 0; font-size: 22px; font-weight: 1000; color: #fef3c7; }
+    .prob-list { margin-top: 16px; display: grid; gap: 10px; }
+    .prob-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 18px;
+      background: rgba(255,255,255,.10);
+      border: 1px solid rgba(255,255,255,.10);
+      font-weight: 850;
+    }
+    .prob-item .chance {
+      background: white;
+      color: #172554;
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-weight: 1000;
+      font-size: 13px;
+    }
+    .history { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px; }
+    .history span {
+      padding: 9px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.14);
+      font-weight: 850;
+      font-size: 13px;
+    }
+    .confetti {
+      position: fixed;
+      top: -20px;
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #fde047, #ec4899, #22d3ee);
+      pointer-events: none;
+      animation: fall var(--duration) ease-out forwards;
+      z-index: 999;
+    }
+    @keyframes fall {
+      0% { transform: translateY(-40px) rotate(0deg) scale(.6); opacity: 0; }
+      12% { opacity: 1; }
+      90% { opacity: 1; }
+      100% { transform: translateY(110vh) rotate(720deg) scale(1); opacity: 0; }
+    }
+    @media (max-width: 980px) {
+      .page { grid-template-columns: 1fr; }
+      .hero { min-height: 660px; padding: 20px; }
+      .badge, .rare { position: static; margin-bottom: 12px; align-self: stretch; justify-content: center; }
+      .wheel-wrap { margin-top: 22px; }
+      .slice-label span { font-size: 9px; min-width: 88px; }
+      .center { width: 108px; height: 108px; }
+      .center strong { font-size: 34px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="hero">
+      <div class="badge">
+        <div class="badge-icon">🎁</div>
+        <div><small>Sorteio especial</small><strong>Roleta de Prêmios</strong></div>
+      </div>
+      <div class="rare">Prêmio raro: México 1%</div>
+      <div class="wheel-wrap">
+        <div class="glow"></div>
+        <div class="pointer"></div>
+        <div class="wheel" id="wheel">
+          <div class="wheel-inner" id="wheelInner">
+            <div class="center"><div><strong>🎁</strong><small>Sorteio</small></div></div>
+          </div>
+        </div>
+      </div>
+      <button id="spinBtn">Girar a roleta</button>
+    </section>
+
+    <aside class="sidebar">
+      <section class="side-card">
+        <div class="eyebrow">Resultado</div>
+        <div class="result-box" id="resultBox">
+          <div>
+            <div class="result-emoji">🎯</div>
+            <h1>Clique para sortear</h1>
+            <p>A roleta respeita as probabilidades.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="side-card">
+        <div class="eyebrow">Probabilidades</div>
+        <div class="prob-list" id="probList"></div>
+      </section>
+
+      <section class="side-card">
+        <div class="eyebrow">Últimos resultados</div>
+        <div class="history" id="history"><span>Ainda não houve giros.</span></div>
+      </section>
+    </aside>
+  </main>
+
+  <script>
+    const prizes = [
+      { label: "Cachorro", chance: 10, emoji: "🐶" },
+      { label: "Gato", chance: 10, emoji: "🐱" },
+      { label: "Viagem", chance: 10, emoji: "✈️" },
+      { label: "McDonald's", chance: 10, emoji: "🍟" },
+      { label: "Restaurante", chance: 10, emoji: "🍽️" },
+      { label: "Perdeu a vez", chance: 10, emoji: "😅" },
+      { label: "Perdeu a vez", chance: 10, emoji: "😬" },
+      { label: "Perdeu a vez", chance: 10, emoji: "🙃" },
+      { label: "Jogo de futebol", chance: 9, emoji: "⚽" },
+      { label: "Viagem para o México", chance: 1, emoji: "🇲🇽" }
+    ];
+
+    const wheel = document.getElementById("wheel");
+    const wheelInner = document.getElementById("wheelInner");
+    const spinBtn = document.getElementById("spinBtn");
+    const resultBox = document.getElementById("resultBox");
+    const probList = document.getElementById("probList");
+    const historyEl = document.getElementById("history");
+
+    let rotation = 0;
+    let spinning = false;
+    const history = [];
+    const segmentAngle = 360 / prizes.length;
+
+    prizes.forEach((prize, index) => {
+      const angle = index * segmentAngle + segmentAngle / 2;
+      const label = document.createElement("div");
+      label.className = "slice-label";
+      label.style.transform = `translate(-50%, -100%) rotate(${angle}deg)`;
+      label.innerHTML = `<span><b>${prize.emoji}</b>${prize.label}<small>${prize.chance}%</small></span>`;
+      wheelInner.appendChild(label);
+
+      const item = document.createElement("div");
+      item.className = "prob-item";
+      item.innerHTML = `<span>${prize.emoji} ${prize.label}</span><span class="chance">${prize.chance}%</span>`;
+      probList.appendChild(item);
+    });
+
+    function weightedDraw() {
+      const random = Math.random() * 100;
+      let cumulative = 0;
+      for (const prize of prizes) {
+        cumulative += prize.chance;
+        if (random < cumulative) return prize;
+      }
+      return prizes[prizes.length - 1];
+    }
+
+    function showConfetti() {
+      for (let i = 0; i < 75; i++) {
+        const piece = document.createElement("div");
+        piece.className = "confetti";
+        piece.style.left = Math.random() * 100 + "%";
+        piece.style.width = 6 + Math.random() * 13 + "px";
+        piece.style.height = piece.style.width;
+        piece.style.animationDelay = Math.random() * .45 + "s";
+        piece.style.setProperty("--duration", 1.8 + Math.random() * 1.4 + "s");
+        document.body.appendChild(piece);
+        setTimeout(() => piece.remove(), 3600);
+      }
+    }
+
+    function renderResult(prize) {
+      const lost = prize.label === "Perdeu a vez";
+      resultBox.style.background = lost
+        ? "linear-gradient(135deg, rgba(100,116,139,.65), rgba(39,39,42,.75))"
+        : "linear-gradient(135deg, rgba(250,204,21,.55), rgba(236,72,153,.58), rgba(34,211,238,.52))";
+      resultBox.innerHTML = `
+        <div>
+          <div class="result-emoji">${prize.emoji}</div>
+          <h1>${lost ? "Quase!" : "Parabéns!"}</h1>
+          <p>${prize.label}</p>
+          <small>Chance configurada: ${prize.chance}%</small>
+        </div>
+      `;
+      if (!lost) showConfetti();
+
+      history.unshift(prize);
+      history.splice(5);
+      historyEl.innerHTML = history.map(item => `<span>${item.emoji} ${item.label}</span>`).join("");
+    }
+
+    spinBtn.addEventListener("click", () => {
+      if (spinning) return;
+      spinning = true;
+      spinBtn.disabled = true;
+      spinBtn.textContent = "Girando...";
+
+      const selected = weightedDraw();
+      const selectedIndex = prizes.indexOf(selected);
+      const pointerAngle = 270;
+      const segmentCenter = selectedIndex * segmentAngle + segmentAngle / 2;
+      const targetRotation = pointerAngle - segmentCenter;
+      const fullTurns = 6 + Math.floor(Math.random() * 3);
+      const nextRotation = rotation + fullTurns * 360 + targetRotation - (rotation % 360);
+      rotation = nextRotation;
+      wheel.style.transform = `rotate(${rotation}deg)`;
+
+      setTimeout(() => {
+        renderResult(selected);
+        spinning = false;
+        spinBtn.disabled = false;
+        spinBtn.textContent = "Girar a roleta";
+      }, 4300);
+    });
+  </script>
+</body>
+</html>
